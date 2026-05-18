@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartStock — Controle de Estoque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0B0F1A;--surface:#13182A;--surface2:#1A2038;
+  --accent:#00E5A0;--accent2:#0077FF;--warn:#FFB800;--danger:#FF4D6A;
+  --text:#F0F4FF;--muted:#7B8DB0;--border:rgba(255,255,255,0.07);--radius:14px;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh}
+.logo{padding:26px 22px 18px;border-bottom:1px solid var(--border)}
+.logo-text{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.logo-text span{color:var(--accent)}
+.logo-badge{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.nav{padding:14px 10px;flex:1}
+.nav-section{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;padding:4px 12px 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--muted);transition:all .18s;margin-bottom:2px;user-select:none}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(0,229,160,.1);color:var(--accent)}
+.nav-item i{font-size:18px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.user-info p{font-size:13px;font-weight:500}
+.user-info span{font-size:11px;color:var(--muted)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:10}
+.page-title{font-family:'Syne',sans-serif;font-size:21px;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 14px;width:230px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%;font-family:'DM Sans',sans-serif}
+.search-box input::placeholder{color:var(--muted)}
+.btn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:500;border:none;cursor:pointer;transition:all .18s;font-family:'DM Sans',sans-serif}
+.btn-primary{background:var(--accent);color:#0B0F1A}
+.btn-primary:hover{opacity:.85;transform:translateY(-1px)}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.btn-ghost:hover{background:var(--surface2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.notif-btn{width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:var(--muted)}
+.notif-dot{width:8px;height:8px;background:var(--danger);border-radius:50%;position:absolute;top:7px;right:7px;border:2px solid var(--bg)}
+
+/* PAGES */
+.page{display:none;padding:26px 28px;flex:1}
+.page.active{display:block}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:transform .18s}
+.metric-card:hover{transform:translateY(-2px)}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+.metric-card.warn::before{background:var(--warn)}
+.metric-card.danger::before{background:var(--danger)}
+.metric-card.blue::before{background:var(--accent2)}
+.metric-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.metric-val{font-family:'Syne',sans-serif;font-size:30px;font-weight:700;line-height:1}
+.metric-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.badge-up{color:var(--accent);font-weight:600}
+.badge-down{color:var(--danger);font-weight:600}
+.metric-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:34px;opacity:.1}
+
+/* TABLE */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.section-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.filter-row{display:flex;gap:7px;flex-wrap:wrap}
+.filter-tag{padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);transition:all .18s}
+.filter-tag.on{background:rgba(0,229,160,.1);border-color:var(--accent);color:var(--accent)}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{padding:11px 14px;text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:500;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+td{padding:13px 14px;font-size:13px;vertical-align:middle}
+.prod-cell{display:flex;align-items:center;gap:10px}
+.prod-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(255,255,255,.04)}
+.prod-name{font-weight:500;font-size:13px}
+.prod-sku{font-size:11px;color:var(--muted)}
+.stock-bar{display:flex;align-items:center;gap:8px}
+.bar-track{width:70px;height:4px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px}
+.status-pill{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.ok{background:rgba(0,229,160,.12);color:var(--accent)}
+.low{background:rgba(255,184,0,.12);color:var(--warn)}
+.out{background:rgba(255,77,106,.12);color:var(--danger)}
+.act-btn{background:none;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .18s;font-family:'DM Sans',sans-serif}
+.act-btn:hover{border-color:var(--accent);color:var(--accent)}
+.act-btn.del:hover{border-color:var(--danger);color:var(--danger)}
+
+/* BOTTOM GRID */
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.chart-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.mini-chart{display:flex;align-items:flex-end;gap:5px;height:76px}
+.bar-col{flex:1;border-radius:5px 5px 0 0;cursor:pointer;transition:opacity .18s}
+.bar-col:hover{opacity:.75}
+.chart-labels{display:flex;gap:5px;margin-top:5px}
+.chart-label{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+.alert-list{display:flex;flex-direction:column;gap:7px}
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:11px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)}
+.alert-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.alert-text{font-size:13px;line-height:1.5}
+.alert-time{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* SUPPLIERS */
+.supplier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:6px}
+.supplier-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:transform .18s}
+.supplier-card:hover{transform:translateY(-2px)}
+.sup-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sup-avatar{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;flex-shrink:0}
+.sup-name{font-weight:600;font-size:14px}
+.sup-cat{font-size:11px;color:var(--muted);margin-top:2px}
+.sup-info{display:flex;flex-direction:column;gap:6px}
+.sup-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.sup-row i{font-size:14px}
+.sup-row span{color:var(--text)}
+.sup-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px}
+
+/* MOVEMENTS */
+.mov-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.mov-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;transition:background .15s}
+.mov-item:hover{background:var(--surface2)}
+.mov-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.mov-info{flex:1}
+.mov-title{font-size:13px;font-weight:500;margin-bottom:2px}
+.mov-sub{font-size:12px;color:var(--muted)}
+.mov-qty{font-family:'Syne',sans-serif;font-size:16px;font-weight:700}
+
+/* REPORTS */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.report-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.report-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;margin-bottom:4px}
+.report-bar-wrap{height:6px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-top:12px}
+.report-bar{height:100%;border-radius:99px;background:var(--accent)}
+.cat-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border)}
+.cat-row:last-child{border-bottom:none}
+
+/* ALERTS PAGE */
+.alerts-list-page{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.alert-page-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:14px;transition:background .15s}
+.alert-page-item:hover{background:var(--surface2)}
+.alert-severity{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap;align-self:flex-start}
+
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.settings-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.settings-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.setting-row:last-child{border-bottom:none}
+.setting-label{color:var(--muted);font-size:12px;margin-top:2px}
+.toggle{width:38px;height:20px;border-radius:99px;border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle.off{background:rgba(255,255,255,.15)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on::after{left:21px}
+.form-group-s{margin-bottom:12px}
+.form-label-s{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:5px}
+.form-input-s{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border .18s}
+.form-input-s:focus{border-color:var(--accent)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;width:420px;max-width:95vw}
+.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:18px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;color:var(--muted);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.8px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border .18s}
+.form-input:focus{border-color:var(--accent)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+select.form-input option{background:var(--surface2)}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-size:13px;z-index:200;display:flex;align-items:center;gap:10px;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+.empty-state{padding:48px;text-align:center;color:var(--muted)}
+.empty-state i{font-size:40px;margin-bottom:12px;display:block;opacity:.4}
+.empty-state p{font-size:14px}
+
+@media(max-width:900px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .bottom-grid,.report-grid,.settings-grid{grid-template-columns:1fr}
+  .sidebar{display:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-text">Smart<span>Stock</span></div>
+    <div class="logo-badge">Industrial v2.1</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</div>
+    <div class="nav-item" data-page="produtos"><i class="ti ti-box"></i>Produtos</div>
+    <div class="nav-item" data-page="movimentacoes"><i class="ti ti-arrows-exchange"></i>Movimentações</div>
+    <div class="nav-item" data-page="fornecedores"><i class="ti ti-building-store"></i>Fornecedores</div>
+    <div class="nav-section" style="margin-top:10px">Análise</div>
+    <div class="nav-item" data-page="relatorios"><i class="ti ti-chart-bar"></i>Relatórios</div>
+    <div class="nav-item" data-page="alertas"><i class="ti ti-bell"></i>Alertas<span class="nav-badge" id="alert-badge">0</span></div>
+    <div class="nav-section" style="margin-top:10px">Sistema</div>
+    <div class="nav-item" data-page="configuracoes"><i class="ti ti-settings"></i>Configurações</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">RC</div>
+      <div class="user-info"><p>Rafael Costa</p><span>Gerente de Estoque</span></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div class="topbar-right">
+      <div class="search-box" id="search-wrap">
+        <i class="ti ti-search" style="font-size:15px;color:var(--muted)"></i>
+        <input type="text" id="search-input" placeholder="Buscar produto, SKU..." oninput="onSearch()">
+      </div>
+      <div class="notif-btn" id="notif-btn" title="Alertas">
+        <i class="ti ti-bell" style="font-size:18px"></i>
+        <span class="notif-dot" id="notif-dot" style="display:none"></span>
+      </div>
+      <button class="btn btn-primary" id="btn-novo" onclick="openModal()">
+        <i class="ti ti-plus" style="font-size:15px"></i>Novo Produto
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="metrics">
+      <div class="metric-card"><i class="ti ti-box metric-icon"></i><div class="metric-label">Total de Produtos</div><div class="metric-val" id="m-total">0</div><div class="metric-sub"><span class="badge-up">↑ 4,2%</span> este mês</div></div>
+      <div class="metric-card warn"><i class="ti ti-alert-triangle metric-icon"></i><div class="metric-label">Estoque Baixo</div><div class="metric-val" id="m-low">0</div><div class="metric-sub"><span class="badge-down">atenção</span> necessária</div></div>
+      <div class="metric-card danger"><i class="ti ti-circle-x metric-icon"></i><div class="metric-label">Sem Estoque</div><div class="metric-val" id="m-out">0</div><div class="metric-sub"><span class="badge-down">urgente</span> repor</div></div>
+      <div class="metric-card blue"><i class="ti ti-currency-dollar metric-icon"></i><div class="metric-label">Valor em Estoque</div><div class="metric-val" style="font-size:22px" id="m-val">R$0</div><div class="metric-sub"><span class="badge-up">↑ 1,8%</span> crescimento</div></div>
+    </div>
+    <div class="section-header"><div class="section-title">Itens Críticos</div></div>
+    <div class="table-card"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Qtd / Mín</th><th>Status</th><th>Ação</th></tr></thead><tbody id="dash-table"></tbody></table></div>
+    <div class="bottom-grid">
+      <div class="chart-card">
+        <div class="chart-title">Movimentações — 7 dias</div>
+        <div class="mini-chart" id="bar-chart"></div>
+        <div class="chart-labels" id="bar-labels"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Alertas Recentes <span id="alert-count-txt" style="font-size:11px;color:var(--muted);font-weight:400"></span></div>
+        <div class="alert-list" id="dash-alerts"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUTOS -->
+  <div class="page" id="page-produtos">
+    <div class="section-header">
+      <div class="filter-row">
+        <div class="filter-tag on" onclick="setFilter('todos',this)">Todos</div>
+        <div class="filter-tag" onclick="setFilter('ok',this)">Em estoque</div>
+        <div class="filter-tag" onclick="setFilter('low',this)">Baixo</div>
+        <div class="filter-tag" onclick="setFilter('out',this)">Zerado</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openModal()"><i class="ti ti-plus" style="font-size:14px"></i>Novo Produto</button>
+    </div>
+    <div class="table-card"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Qtd / Mín</th><th>Status</th><th>Localização</th><th>Ações</th></tr></thead><tbody id="prod-table"></tbody></table></div>
+  </div>
+
+  <!-- MOVIMENTAÇÕES -->
+  <div class="page" id="page-movimentacoes">
+    <div class="section-header">
+      <div class="section-title">Histórico de Movimentações</div>
+      <button class="btn btn-ghost btn-sm" onclick="addMovement()"><i class="ti ti-plus" style="font-size:14px"></i>Registrar</button>
+    </div>
+    <div class="mov-list" id="mov-list"></div>
+  </div>
+
+  <!-- FORNECEDORES -->
+  <div class="page" id="page-fornecedores">
+    <div class="section-header">
+      <div class="section-title">Fornecedores Cadastrados</div>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Funcionalidade em breve!','#FFB800')"><i class="ti ti-plus" style="font-size:14px"></i>Novo Fornecedor</button>
+    </div>
+    <div class="supplier-grid" id="supplier-grid"></div>
+  </div>
+
+  <!-- RELATÓRIOS -->
+  <div class="page" id="page-relatorios">
+    <div class="section-header">
+      <div class="section-title">Relatórios de Estoque</div>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('Relatório exportado!','#00E5A0')"><i class="ti ti-download" style="font-size:14px"></i>Exportar CSV</button>
+    </div>
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="report-label">Giro de Estoque — Mês</div>
+        <div class="report-val">847 un.</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">saídas registradas em maio/25</div>
+        <div class="report-bar-wrap"><div class="report-bar" style="width:72%"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px">72% da meta mensal</div>
+      </div>
+      <div class="report-card">
+        <div class="report-label">Precisão do Inventário</div>
+        <div class="report-val" style="color:var(--accent)">96,4%</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">comparado à contagem física</div>
+        <div class="report-bar-wrap"><div class="report-bar" style="width:96.4%;background:var(--accent)"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px">excelente — acima de 95%</div>
+      </div>
+      <div class="report-card" style="grid-column:1/-1">
+        <div class="report-label" style="margin-bottom:12px">Distribuição por Categoria</div>
+        <div id="cat-breakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTAS -->
+  <div class="page" id="page-alertas">
+    <div class="section-header">
+      <div class="section-title">Central de Alertas</div>
+      <span id="alert-summary" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="alerts-list-page" id="alerts-page-list"></div>
+  </div>
+
+  <!-- CONFIGURAÇÕES -->
+  <div class="page" id="page-configuracoes">
+    <div class="settings-grid">
+      <div class="settings-card">
+        <div class="settings-title">Perfil do Usuário</div>
+        <div class="form-group-s"><label class="form-label-s">Nome</label><input class="form-input-s" value="Rafael Costa"></div>
+        <div class="form-group-s"><label class="form-label-s">E-mail</label><input class="form-input-s" value="rafael@empresa.com.br" type="email"></div>
+        <div class="form-group-s"><label class="form-label-s">Cargo</label><input class="form-input-s" value="Gerente de Estoque"></div>
+        <button class="btn btn-primary" style="margin-top:6px;width:100%;justify-content:center" onclick="showToast('Perfil salvo!','#00E5A0')">Salvar Alterações</button>
+      </div>
+      <div class="settings-card">
+        <div class="settings-title">Notificações</div>
+        <div class="setting-row"><div><div style="font-size:13px">Alertas de estoque baixo</div><div class="setting-label">Notifica quando qty &lt; mínimo</div></div><button class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button></div>
+        <div class="setting-row"><div><div style="font-size:13px">Estoque zerado</div><div class="setting-label">Alerta crítico imediato</div></div><button class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button></div>
+        <div class="setting-row"><div><div style="font-size:13px">Relatório semanal</div><div class="setting-label">E-mail toda segunda às 8h</div></div><button class="toggle off" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button></div>
+        <div class="setting-row"><div><div style="font-size:13px">Pedidos recebidos</div><div class="setting-label">Confirmação de entrada</div></div><button class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button></div>
+      </div>
+      <div class="settings-card">
+        <div class="settings-title">Sistema</div>
+        <div class="form-group-s"><label class="form-label-s">Nome da empresa</label><input class="form-input-s" value="Indústrias Goiás Ltda."></div>
+        <div class="form-group-s"><label class="form-label-s">CNPJ</label><input class="form-input-s" value="12.345.678/0001-99"></div>
+        <div class="form-group-s"><label class="form-label-s">Unidade padrão</label>
+          <select class="form-input-s"><option>Unidade (un.)</option><option>Quilograma (kg)</option><option>Metro (m)</option><option>Litro (L)</option></select>
+        </div>
+        <button class="btn btn-ghost" style="margin-top:6px;width:100%;justify-content:center" onclick="showToast('Configurações salvas!','#00E5A0')">Salvar</button>
+      </div>
+      <div class="settings-card">
+        <div class="settings-title">Segurança</div>
+        <div class="form-group-s"><label class="form-label-s">Senha atual</label><input class="form-input-s" type="password" placeholder="••••••••"></div>
+        <div class="form-group-s"><label class="form-label-s">Nova senha</label><input class="form-input-s" type="password" placeholder="••••••••"></div>
+        <div class="form-group-s"><label class="form-label-s">Confirmar nova senha</label><input class="form-input-s" type="password" placeholder="••••••••"></div>
+        <button class="btn btn-primary" style="margin-top:6px;width:100%;justify-content:center" onclick="showToast('Senha alterada!','#00E5A0')">Alterar Senha</button>
+      </div>
+    </div>
+  </div>
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Adicionar Produto</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nome do produto</label><input class="form-input" type="text" id="f-name" placeholder="Ex: Rolamento 6205"></div>
+      <div class="form-group"><label class="form-label">SKU</label><input class="form-input" type="text" id="f-sku" placeholder="Ex: ROL-6205"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Categoria</label>
+        <select class="form-input" id="f-cat"><option>Mecânica</option><option>Elétrica</option><option>Hidráulica</option><option>Pneumática</option><option>Ferramentas</option><option>EPI</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Localização</label><input class="form-input" type="text" id="f-loc" placeholder="Ex: A2-P3"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Quantidade inicial</label><input class="form-input" type="number" id="f-qty" placeholder="0" min="0"></div>
+      <div class="form-group"><label class="form-label">Estoque mínimo</label><input class="form-input" type="number" id="f-min" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Preço unitário (R$)</label><input class="form-input" type="number" id="f-price" placeholder="0,00" min="0" step="0.01"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProduct()"><i class="ti ti-check" style="font-size:14px"></i>Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="toast-dot"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+const ICONS={Mecânica:'⚙️',Elétrica:'⚡',Hidráulica:'💧',Pneumática:'🌀',Ferramentas:'🔧',EPI:'🦺'};
+const COLORS={ok:'#00E5A0',low:'#FFB800',out:'#FF4D6A'};
+const STATUS_LABELS={ok:'Em estoque',low:'Estoque baixo',out:'Zerado'};
+const PAGE_TITLES={dashboard:'Dashboard',produtos:'Produtos',movimentacoes:'Movimentações',fornecedores:'Fornecedores',relatorios:'Relatórios',alertas:'Alertas',configuracoes:'Configurações'};
+
+let products=[
+  {name:'Rolamento 6205-ZZ',sku:'ROL-6205',cat:'Mecânica',qty:0,min:50,loc:'A1-P2',price:28.5},
+  {name:'Parafuso M8 × 20',sku:'PAR-M820',cat:'Mecânica',qty:42,min:100,loc:'B3-P1',price:0.45},
+  {name:'Óleo Lubrif. ISO 46',sku:'OLE-I46',cat:'Hidráulica',qty:18,min:30,loc:'C2-P4',price:85},
+  {name:'Chave de Fenda 6mm',sku:'FER-CF6',cat:'Ferramentas',qty:210,min:20,loc:'D1-P2',price:12.9},
+  {name:'Cabo PP 3×2,5mm',sku:'ELE-CP325',cat:'Elétrica',qty:840,min:200,loc:'E4-P1',price:8.7},
+  {name:'Luva Nitrílica M',sku:'EPI-LNM',cat:'EPI',qty:550,min:100,loc:'F1-P3',price:2.3},
+  {name:'Válvula Solenóide 24V',sku:'ELE-VS24',cat:'Elétrica',qty:34,min:10,loc:'E2-P2',price:145},
+  {name:'Mangueira 1/2" x 5m',sku:'HID-MH12',cat:'Hidráulica',qty:88,min:30,loc:'C1-P1',price:32},
+];
+
+let movements=[
+  {icon:'⬇️',title:'Saída — Rolamento 6205-ZZ',sub:'Requisição #4412 · Linha 3',qty:-12,date:'Hoje, 10:20',color:'var(--danger)'},
+  {icon:'⬆️',title:'Entrada — Cabo PP 3×2,5mm',sub:'Pedido #8821 · Fornecedor Eletromax',qty:+500,date:'Ontem, 14:12',color:'var(--accent)'},
+  {icon:'⬇️',title:'Saída — Luva Nitrílica M',sub:'Requisição #4410 · EPI mensal',qty:-50,date:'Ontem, 09:30',color:'var(--danger)'},
+  {icon:'⬆️',title:'Entrada — Óleo Lubrif. ISO 46',sub:'Pedido #8819 · Distribuidora Sol',qty:+40,date:'24/05, 16:00',color:'var(--accent)'},
+  {icon:'⬇️',title:'Saída — Parafuso M8 × 20',sub:'Requisição #4405 · Manutenção',qty:-80,date:'23/05, 08:15',color:'var(--danger)'},
+  {icon:'⬆️',title:'Entrada — Chave de Fenda 6mm',sub:'Pedido #8810 · FerraTech',qty:+100,date:'20/05, 13:40',color:'var(--accent)'},
+];
+
+let suppliers=[
+  {name:'Eletromax Distribuidora',cat:'Elétrica',tel:'(62) 3344-5566',email:'compras@eletromax.com.br',lead:'3-5 dias',bg:'rgba(255,184,0,.15)',ini:'EL',tc:'#FFB800'},
+  {name:'FerraTech Ind. e Com.',cat:'Ferramentas / Mecânica',tel:'(11) 4002-8922',email:'vendas@ferratech.com.br',lead:'5-7 dias',bg:'rgba(255,77,106,.12)',ini:'FT',tc:'#FF4D6A'},
+  {name:'Distribuidora Sol Ltda.',cat:'Hidráulica / Lubrificantes',tel:'(62) 3211-7890',email:'sol@distribuidora.com.br',lead:'2-4 dias',bg:'rgba(0,229,160,.12)',ini:'DS',tc:'#00E5A0'},
+  {name:'EPI Segurança Total',cat:'EPI / Proteção',tel:'(62) 3567-1234',email:'epi@segurancatotal.com.br',lead:'1-2 dias',bg:'rgba(160,100,255,.15)',ini:'EP',tc:'#A064FF'},
+];
+
+let activeFilter='todos';
+let searchQ='';
+let editIdx=-1;
+let currentPage='dashboard';
+
+/* STATUS */
+function getStatus(q,m){return q===0?'out':q<m?'low':'ok'}
+
+/* NAVIGATION */
+document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+  el.addEventListener('click',()=>goTo(el.dataset.page));
+});
+document.getElementById('notif-btn').addEventListener('click',()=>goTo('alertas'));
+
+function goTo(page){
+  currentPage=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const navEl=document.querySelector(`.nav-item[data-page="${page}"]`);
+  if(navEl) navEl.classList.add('active');
+  document.getElementById('page-title').textContent=PAGE_TITLES[page]||page;
+  const showSearch=['dashboard','produtos'].includes(page);
+  document.getElementById('search-wrap').style.display=showSearch?'':'none';
+  const showBtn=['dashboard','produtos'].includes(page);
+  document.getElementById('btn-novo').style.display=showBtn?'':'none';
+  refreshPage(page);
+}
+
+function refreshPage(page){
+  products.forEach(p=>p.status=getStatus(p.qty,p.min));
+  updateBadge();
+  if(page==='dashboard'){renderMetrics();renderDashTable();renderDashAlerts();buildChart();}
+  if(page==='produtos')renderProdTable();
+  if(page==='movimentacoes')renderMovements();
+  if(page==='fornecedores')renderSuppliers();
+  if(page==='relatorios')renderReports();
+  if(page==='alertas')renderAlertsPage();
+}
+
+/* BADGE */
+function updateBadge(){
+  const n=products.filter(p=>p.status!=='ok').length;
+  const badge=document.getElementById('alert-badge');
+  badge.textContent=n;
+  badge.style.display=n?'':'none';
+  document.getElementById('notif-dot').style.display=n?'':'none';
+}
+
+/* METRICS */
+function renderMetrics(){
+  const low=products.filter(p=>p.status==='low').length;
+  const out=products.filter(p=>p.status==='out').length;
+  const val=products.reduce((a,p)=>a+(p.qty*(p.price||0)),0);
+  document.getElementById('m-total').textContent=products.length;
+  document.getElementById('m-low').textContent=low;
+  document.getElementById('m-out').textContent=out;
+  document.getElementById('m-val').textContent='R$'+val.toLocaleString('pt-BR',{maximumFractionDigits:0});
+}
+
+/* DASH TABLE */
+function renderDashTable(){
+  const crit=products.filter(p=>p.status!=='ok');
+  const tb=document.getElementById('dash-table');
+  if(!crit.length){tb.innerHTML=`<tr><td colspan="5"><div class="empty-state"><i class="ti ti-circle-check"></i><p>Nenhum item crítico — estoque saudável!</p></div></td></tr>`;return}
+  tb.innerHTML=crit.map(p=>{
+    const i=products.indexOf(p);
+    const pct=Math.min(100,Math.round(p.qty/Math.max(p.min,1)*100));
+    return `<tr>
+      <td><div class="prod-cell"><div class="prod-icon">${ICONS[p.cat]||'📦'}</div><div><div class="prod-name">${p.name}</div><div class="prod-sku">${p.sku}</div></div></div></td>
+      <td style="color:var(--muted);font-size:12px">${p.cat}</td>
+      <td><div class="stock-bar"><span style="font-weight:500;min-width:30px">${p.qty}</span><div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${COLORS[p.status]}"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">mín:${p.min}</div></div></div></td>
+      <td><span class="status-pill ${p.status}">${STATUS_LABELS[p.status]}</span></td>
+      <td><button class="act-btn" onclick="quickAdd(${i})"><i class="ti ti-plus" style="font-size:12px"></i> Repor</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* DASH ALERTS */
+function renderDashAlerts(){
+  const crit=products.filter(p=>p.status!=='ok');
+  document.getElementById('alert-count-txt').textContent=crit.length+' ativos';
+  const sevC={out:'var(--danger)',low:'var(--warn)'};
+  const items=crit.map(p=>({dot:sevC[p.status],text:`<b>${p.name}</b> — ${STATUS_LABELS[p.status]} (${p.qty}/${p.min} un.)`,time:'Agora'}));
+  items.push({dot:'var(--accent)',text:'Pedido #8821 recebido — <b>+500 un.</b> adicionadas',time:'Ontem, 14:12'});
+  document.getElementById('dash-alerts').innerHTML=items.slice(0,4).map(a=>`<div class="alert-item"><div class="alert-dot" style="background:${a.dot}"></div><div><div class="alert-text">${a.text}</div><div class="alert-time">${a.time}</div></div></div>`).join('');
+}
+
+/* PROD TABLE */
+function renderProdTable(){
+  const list=products.filter(p=>{
+    const mQ=!searchQ||p.name.toLowerCase().includes(searchQ)||p.sku.toLowerCase().includes(searchQ)||p.cat.toLowerCase().includes(searchQ);
+    const mF=activeFilter==='todos'||p.status===activeFilter;
+    return mQ&&mF;
+  });
+  const tb=document.getElementById('prod-table');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="6"><div class="empty-state"><i class="ti ti-search"></i><p>Nenhum produto encontrado</p></div></td></tr>`;return}
+  tb.innerHTML=list.map(p=>{
+    const i=products.indexOf(p);
+    const pct=Math.min(100,Math.round(p.qty/Math.max(p.min,1)*100));
+    return `<tr>
+      <td><div class="prod-cell"><div class="prod-icon">${ICONS[p.cat]||'📦'}</div><div><div class="prod-name">${p.name}</div><div class="prod-sku">${p.sku}</div></div></div></td>
+      <td style="color:var(--muted);font-size:12px">${p.cat}</td>
+      <td><div class="stock-bar"><span style="font-weight:500;min-width:30px">${p.qty}</span><div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${COLORS[p.status]}"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">mín:${p.min}</div></div></div></td>
+      <td><span class="status-pill ${p.status}">${STATUS_LABELS[p.status]}</span></td>
+      <td style="color:var(--muted);font-size:12px">${p.loc||'—'}</td>
+      <td><div style="display:flex;gap:6px">
+        <button class="act-btn" onclick="quickAdd(${i})"><i class="ti ti-plus" style="font-size:12px"></i> Repor</button>
+        <button class="act-btn" onclick="openEdit(${i})"><i class="ti ti-edit" style="font-size:12px"></i></button>
+        <button class="act-btn del" onclick="removeItem(${i})"><i class="ti ti-trash" style="font-size:12px"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* MOVEMENTS */
+function renderMovements(){
+  document.getElementById('mov-list').innerHTML=movements.map(m=>`<div class="mov-item">
+    <div class="mov-icon" style="background:${m.qty>0?'rgba(0,229,160,.1)':'rgba(255,77,106,.1)'}">${m.icon}</div>
+    <div class="mov-info"><div class="mov-title">${m.title}</div><div class="mov-sub">${m.sub}</div></div>
+    <div style="text-align:right"><div class="mov-qty" style="color:${m.color}">${m.qty>0?'+':''}${m.qty} un.</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${m.date}</div></div>
+  </div>`).join('');
+}
+
+/* SUPPLIERS */
+function renderSuppliers(){
+  document.getElementById('supplier-grid').innerHTML=suppliers.map(s=>`<div class="supplier-card">
+    <div class="sup-header"><div class="sup-avatar" style="background:${s.bg};color:${s.tc}">${s.ini}</div><div><div class="sup-name">${s.name}</div><div class="sup-cat">${s.cat}</div></div></div>
+    <div class="sup-info">
+      <div class="sup-row"><i class="ti ti-phone"></i><span>${s.tel}</span></div>
+      <div class="sup-row"><i class="ti ti-mail"></i><span style="font-size:11px">${s.email}</span></div>
+      <div class="sup-row"><i class="ti ti-clock"></i><span>Prazo: ${s.lead}</span></div>
+    </div>
+    <div class="sup-footer">
+      <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="showToast('Contato registrado!','#00E5A0')"><i class="ti ti-phone" style="font-size:13px"></i>Contatar</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="showToast('Pedido criado!','#00E5A0')"><i class="ti ti-shopping-cart" style="font-size:13px"></i>Pedir</button>
+    </div>
+  </div>`).join('');
+}
+
+/* REPORTS */
+function renderReports(){
+  const cats={};
+  products.forEach(p=>{cats[p.cat]=(cats[p.cat]||0)+p.qty});
+  const total=Object.values(cats).reduce((a,b)=>a+b,0)||1;
+  document.getElementById('cat-breakdown').innerHTML=Object.entries(cats).map(([cat,qty])=>`<div class="cat-row">
+    <span>${ICONS[cat]||'📦'} ${cat}</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:120px;height:4px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden"><div style="width:${Math.round(qty/total*100)}%;height:100%;background:var(--accent);border-radius:99px"></div></div>
+      <span style="font-size:12px;color:var(--muted);min-width:50px;text-align:right">${qty} un.</span>
+    </div>
+  </div>`).join('');
+}
+
+/* ALERTS PAGE */
+function renderAlertsPage(){
+  const crit=products.filter(p=>p.status!=='ok');
+  const sevC={out:'var(--danger)',low:'var(--warn)',ok:'var(--accent)'};
+  const sevL={out:'Crítico',low:'Atenção',ok:'Info'};
+  const sevBg={out:'rgba(255,77,106,.12)',low:'rgba(255,184,0,.12)',ok:'rgba(0,229,160,.12)'};
+  const items=[...crit.map(p=>({sev:p.status,title:p.name,desc:`Qtd atual: ${p.qty} un. — Mínimo: ${p.min} un.`,time:'Agora'})),{sev:'ok',title:'Pedido #8821 recebido',desc:'+500 un. de Cabo PP adicionadas ao estoque',time:'Ontem, 14:12'}];
+  document.getElementById('alert-summary').textContent=`${crit.length} ativo(s)`;
+  document.getElementById('alerts-page-list').innerHTML=items.map(a=>`<div class="alert-page-item">
+    <div style="width:10px;height:10px;border-radius:50%;background:${sevC[a.sev]};flex-shrink:0;margin-top:4px"></div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:500;margin-bottom:3px">${a.title}</div><div style="font-size:12px;color:var(--muted)">${a.desc}</div><div style="font-size:11px;color:var(--muted);margin-top:4px">${a.time}</div></div>
+    <span class="alert-severity" style="background:${sevBg[a.sev]};color:${sevC[a.sev]}">${sevL[a.sev]}</span>
+  </div>`).join('')||'<div class="empty-state"><i class="ti ti-circle-check"></i><p>Nenhum alerta ativo!</p></div>';
+}
+
+/* CHART */
+function buildChart(){
+  const entries=[480,390,520,610,445,580,670];
+  const days=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const max=Math.max(...entries);
+  document.getElementById('bar-chart').innerHTML=entries.map((v,i)=>`<div class="bar-col" title="${v} movimentações" style="height:${Math.round(v/max*100)}%;background:${i===6?'var(--accent)':'rgba(0,229,160,.25)'}"></div>`).join('');
+  document.getElementById('bar-labels').innerHTML=days.map(d=>`<div class="chart-label">${d}</div>`).join('');
+}
+
+/* SEARCH */
+function onSearch(){
+  searchQ=document.getElementById('search-input').value.toLowerCase();
+  if(currentPage==='dashboard')renderDashTable();
+  if(currentPage==='produtos')renderProdTable();
+}
+
+/* FILTER */
+function setFilter(s,el){
+  activeFilter=s;
+  document.querySelectorAll('.filter-tag').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderProdTable();
+}
+
+/* QUICK ADD */
+function quickAdd(i){
+  const amt=parseInt(prompt(`Repor quantos itens de "${products[i].name}"?`)||0);
+  if(amt>0){
+    products[i].qty+=amt;
+    movements.unshift({icon:'⬆️',title:`Entrada — ${products[i].name}`,sub:'Reposição manual',qty:amt,date:'Agora',color:'var(--accent)'});
+    refreshPage(currentPage);
+    showToast(`+${amt} un. adicionadas!`,'#00E5A0');
+  }
+}
+
+/* REMOVE */
+function removeItem(i){
+  if(!confirm(`Remover "${products[i].name}" do estoque?`))return;
+  const name=products[i].name;
+  products.splice(i,1);
+  refreshPage(currentPage);
+  showToast(`${name} removido`,'#FF4D6A');
+}
+
+/* ADD MOVEMENT */
+function addMovement(){
+  const name=prompt('Nome do produto:');if(!name)return;
+  const qty=parseInt(prompt('Quantidade (negativo para saída):'));if(isNaN(qty))return;
+  movements.unshift({icon:qty>0?'⬆️':'⬇️',title:`${qty>0?'Entrada':'Saída'} — ${name}`,sub:'Registro manual',qty,date:'Agora',color:qty>0?'var(--accent)':'var(--danger)'});
+  renderMovements();
+  showToast('Movimentação registrada!','#00E5A0');
+}
+
+/* MODAL */
+function openModal(){
+  editIdx=-1;
+  document.getElementById('modal-title').textContent='Adicionar Produto';
+  ['f-name','f-sku','f-loc','f-qty','f-min','f-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal').classList.add('open');
+}
+function openEdit(i){
+  editIdx=i;const p=products[i];
+  document.getElementById('modal-title').textContent='Editar Produto';
+  document.getElementById('f-name').value=p.name;
+  document.getElementById('f-sku').value=p.sku;
+  document.getElementById('f-cat').value=p.cat;
+  document.getElementById('f-loc').value=p.loc||'';
+  document.getElementById('f-qty').value=p.qty;
+  document.getElementById('f-min').value=p.min;
+  document.getElementById('f-price').value=p.price||'';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function closeOnOverlay(e){if(e.target===document.getElementById('modal'))closeModal()}
+function saveProduct(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('Informe o nome do produto.');return}
+  const p={
+    name,sku:document.getElementById('f-sku').value.trim()||'—',
+    cat:document.getElementById('f-cat').value,
+    loc:document.getElementById('f-loc').value.trim()||'—',
+    qty:parseInt(document.getElementById('f-qty').value)||0,
+    min:parseInt(document.getElementById('f-min').value)||0,
+    price:parseFloat(document.getElementById('f-price').value)||0
+  };
+  p.status=getStatus(p.qty,p.min);
+  if(editIdx>=0){products[editIdx]=p;showToast('Produto atualizado!','#00E5A0')}
+  else{products.push(p);showToast('Produto adicionado!','#00E5A0')}
+  closeModal();
+  refreshPage(currentPage);
+}
+
+/* TOAST */
+function showToast(msg,color='#00E5A0'){
+  document.getElementById('toast-msg').textContent=msg;
+  document.getElementById('toast-dot').style.background=color;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* INIT */
+goTo('dashboard');
+</script>
+</body>
+</html>
